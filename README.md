@@ -53,6 +53,8 @@ For Android exports, set `JAVA_HOME` and `ANDROID_HOME` and run
 and `Web`. The CI workflow contains the complete commands.
 `tools/fetch_assets.py` verifies the Poly Haven source checksums, and
 `blender -b -t 4 -P tools/build_models.py` rebuilds the original models.
+Rebuild the skinned pedestrian with `tools/fetch_pedestrian_source.sh /tmp/mzansi-human`
+followed by `blender -b -t 4 -P tools/build_pedestrian.py -- /tmp/mzansi-human`.
 See [asset licensing](assets/LICENSES.md).
 
 ## Phase 1 limits

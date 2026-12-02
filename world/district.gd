@@ -8,6 +8,7 @@ const BUILDINGS := [
 	preload("res://assets/original/building_1.glb"),
 	preload("res://assets/original/building_2.glb"),
 ]
+const STREET := preload("res://assets/original/kganya_frontage.glb")
 const BENCH := preload("res://assets/vendor/painted_wooden_bench/painted_wooden_bench.gltf")
 const LAMP := preload("res://assets/vendor/street_lamp_01/street_lamp_01.gltf")
 const TREE := preload("res://assets/vendor/quiver_tree_01/quiver_tree_01.gltf")
@@ -20,9 +21,14 @@ var loaded := {}
 var pending: Array[Vector2i] = []
 var center := Vector2i(99, 99)
 var stream_radius := 1
+var compatibility := false
 
 func _ready() -> void:
-	surface_material(asphalt, "asphalt_02", 2.0)
+	compatibility = RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	surface_material(asphalt, "asphalt_02", 1.35)
+	asphalt.normal_scale = .42 if compatibility else .68
+	asphalt.albedo_color = Color("#d7d4cd")
+	asphalt.roughness = .94
 	surface_material(paving, "concrete_wall_006", 1.7)
 	paint.albedo_color = Color("#d9c18e")
 	verge.albedo_color = Color("#6f7951")
@@ -144,17 +150,20 @@ func build_tile(key: Vector2i) -> void:
 			place(tile, BUILDINGS[variant], at, angle)
 			var dimensions: Vector3 = [Vector3(13, 4.4, 10), Vector3(14, 7, 11), Vector3(17, 4.5, 10)][variant]
 			collider(tile, at + Vector3.UP * dimensions.y / 2, dimensions)
-			var blocker := OccluderInstance3D.new()
-			var box := BoxOccluder3D.new()
-			box.size = dimensions - Vector3(.3, 1, .3)
-			blocker.occluder = box
-			blocker.position = at + Vector3.UP * box.size.y / 2
-			tile.add_child(blocker)
+			if not compatibility:
+				var blocker := OccluderInstance3D.new()
+				var box := BoxOccluder3D.new()
+				box.size = dimensions - Vector3(.3, 1, .3)
+				blocker.occluder = box
+				blocker.position = at + Vector3.UP * box.size.y / 2
+				tile.add_child(blocker)
 			var tree := place(tile, TREE, Vector3(x * 37, 0, z * 18), angle, 165)
 			tree.scale *= 1.39
 			collider(tile, tree.position + Vector3.UP * 1.5, Vector3(.36, 3, .36))
 			place(tile, BENCH, Vector3(x * 13, .025, z * 13), angle, 65)
 			place(tile, LAMP, Vector3(x * 32, .025, z * 8.4), angle, 115)
+	if key == Vector2i.ZERO:
+		finish_kganya_street(tile)
 	if key == Vector2i.ZERO or posmod(key.x + key.y, 4) == 0:
 		add_sign(tile, key)
 
@@ -170,3 +179,20 @@ func add_sign(tile: Node3D, key: Vector2i) -> void:
 	sign.position = Vector3(13, 2.36, 12.8)
 	sign.visibility_range_end = 46
 	tile.add_child(sign)
+
+func finish_kganya_street(tile: Node3D) -> void:
+	place(tile, STREET, Vector3.ZERO, 0.0, 95.0)
+	for side in [-1, 1]:
+		for z in [-11, 11]:
+			for x in [17, 30]:
+				collider(tile, Vector3(x * side, .57, z), Vector3(8, 1.14, .30))
+	if compatibility:
+		return
+	var probe := ReflectionProbe.new()
+	probe.name = "KganyaReflections"
+	probe.position = Vector3(0, 3.75, 5)
+	probe.size = Vector3(64, 14, 68)
+	probe.intensity = .70
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.max_distance = 65.0
+	tile.add_child(probe)

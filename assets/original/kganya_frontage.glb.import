@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ckdjt0u6m5pbh"
-path="res://.godot/imported/thigh.glb-a8e85cdeb8d769aa2e3471ce2abbc5b7.scn"
+uid="uid://dajrd2m28mkbf"
+path="res://.godot/imported/kganya_frontage.glb-30f1829f3595f5d0d144a2db680dda17.scn"
 
 [deps]
 
-source_file="res://assets/original/thigh.glb"
-dest_files=["res://.godot/imported/thigh.glb-a8e85cdeb8d769aa2e3471ce2abbc5b7.scn"]
+source_file="res://assets/original/kganya_frontage.glb"
+dest_files=["res://.godot/imported/kganya_frontage.glb-30f1829f3595f5d0d144a2db680dda17.scn"]
 
 [params]
 
@@ -41,5 +41,5 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={}
 gltf/naming_version=2
-gltf/embedded_image_handling=1
+gltf/embedded_image_handling=2
 gltf/texture_map_mode=1

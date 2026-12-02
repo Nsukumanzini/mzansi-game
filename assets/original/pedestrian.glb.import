@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://3svo60il4fvw"
-path="res://.godot/imported/shin.glb-cec247b0fc58ec937849949e876d2b80.scn"
+uid="uid://ohhqrmut8iev"
+path="res://.godot/imported/pedestrian.glb-e6c7ba0d718d5269e95f2671ed1a6539.scn"
 
 [deps]
 
-source_file="res://assets/original/shin.glb"
-dest_files=["res://.godot/imported/shin.glb-cec247b0fc58ec937849949e876d2b80.scn"]
+source_file="res://assets/original/pedestrian.glb"
+dest_files=["res://.godot/imported/pedestrian.glb-e6c7ba0d718d5269e95f2671ed1a6539.scn"]
 
 [params]
 

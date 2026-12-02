@@ -24,9 +24,11 @@ func run() -> void:
 	game.begin_game()
 	await tick(45)
 	check(game.pedestrian.is_on_floor(), "Pedestrian lands on the district collision surface")
+	check(game.pedestrian.playback.get_current_node() == &"Ground", "Idle settles into the locomotion blend")
 	var start: Vector3 = game.pedestrian.position
 	Input.action_press("forward")
 	await tick(25)
+	check(absf(game.pedestrian.ground_speed - 3.0) < .2, "Locomotion blend follows measured walking speed")
 	Input.action_release("forward")
 	check(game.pedestrian.position.z < start.z - .6, "Forward input moves the pedestrian")
 	await tick(8)
@@ -34,7 +36,23 @@ func run() -> void:
 	await tick(8)
 	Input.action_release("jump")
 	check(game.pedestrian.position.y > .2, "Jump elevates the pedestrian")
-	await tick(50)
+	check(game.pedestrian.motion_state == &"Takeoff", "Jump starts the takeoff clip")
+	await tick(14)
+	check(game.pedestrian.playback.get_current_node() == &"Airborne", "Takeoff transitions to airborne")
+	await tick(25)
+	check(game.pedestrian.playback.get_current_node() == &"Land", "Ground contact plays the landing clip")
+	await tick(24)
+	check(game.pedestrian.playback.get_current_node() == &"Ground", "Landing returns to locomotion")
+	game.pedestrian.position = Vector3(3, .05, 27)
+	await tick(20)
+	var walk_fov: float = game.camera.fov
+	Input.action_press("forward")
+	Input.action_press("run")
+	await tick(24)
+	Input.action_release("forward")
+	Input.action_release("run")
+	check(game.pedestrian.ground_speed > 5.8 and game.camera.fov > walk_fov + 2.0,
+		"Sprint speed blends animation and broadens camera framing")
 	var blocker_before: Vector3 = Vector3(24, .03, 31)
 	game.pedestrian.position = blocker_before
 	Input.action_press("forward")
@@ -43,8 +61,12 @@ func run() -> void:
 	check(game.pedestrian.position.z > 27, "Building collision stops pedestrian")
 	game.pedestrian.position = Vector3(5, .05, 8)
 	await tick(12)
+	var approach_length: float = game.arm.spring_length
 	game.interact()
 	check(game.driving, "Nearby vehicle can be entered")
+	await tick(2)
+	check(game.arm.spring_length > approach_length and game.arm.spring_length < 5.5,
+		"Vehicle entry smoothly extends the spring arm")
 	if game.driving:
 		var car_start: Vector3 = game.sedan.position
 		Input.action_press("forward")

@@ -26,6 +26,7 @@ var frame_time := 1.0 / 60.0
 var adaptation_time := 0.0
 var quality := 1
 var compatibility := false
+var camera_idle := 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -66,14 +67,14 @@ func _ready() -> void:
 	var probe := SphereShape3D.new()
 	probe.radius = .19
 	arm.shape = probe
-	arm.spring_length = 4.0
+	arm.spring_length = 3.5
 	arm.margin = .22
 	for vehicle in vehicles:
 		arm.add_excluded_object(vehicle.get_rid())
 	arm.add_excluded_object(pedestrian.get_rid())
 	arm.add_child(camera)
 	camera.current = true
-	camera.fov = 68
+	camera.fov = 65
 	camera.far = 250
 
 	add_child(hud)
@@ -83,7 +84,8 @@ func _ready() -> void:
 	hud.quality_changed.connect(apply_quality)
 	restore()
 	arm.rotation.x = pitch
-	pivot.position = pedestrian.position + Vector3.UP * 1.44
+	pivot.position = pedestrian.position + Vector3.UP * 1.51
+	arm.position.x = .30
 	district.track(pedestrian.position)
 	district.build_tile(district.center)
 
@@ -92,8 +94,8 @@ func make_lighting() -> void:
 	var env := Environment.new()
 	var sky := Sky.new()
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color("#376d9c")
-	sky_material.sky_horizon_color = Color("#9daeb5")
+	sky_material.sky_top_color = Color("#477fae")
+	sky_material.sky_horizon_color = Color("#b1c2cf")
 	sky_material.ground_horizon_color = Color("#a6aaa5")
 	sky_material.ground_bottom_color = Color("#4a4f43")
 	sky_material.sun_angle_max = 15
@@ -102,16 +104,17 @@ func make_lighting() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC if not compatibility else Environment.TONE_MAPPER_LINEAR
-	env.tonemap_exposure = 1.0
+	env.tonemap_exposure = 1.06 if not compatibility else 1.0
+	env.ambient_light_energy = .83 if not compatibility else .94
 	env.fog_enabled = true
-	env.fog_density = .0025
+	env.fog_density = .0017 if not compatibility else .0012
 	env.fog_sky_affect = .18
 	env.fog_light_color = Color("#9faeae")
 	world_env.environment = env
 	add_child(world_env)
-	sun.rotation_degrees = Vector3(-37, -37, 0)
-	sun.light_color = Color("#ffe5bb")
-	sun.light_energy = 1.15
+	sun.rotation_degrees = Vector3(-29, -48, 0)
+	sun.light_color = Color("#ffe3bf")
+	sun.light_energy = 1.26 if not compatibility else 1.1
 	sun.directional_shadow_max_distance = 90
 	add_child(sun)
 
@@ -140,6 +143,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		look(event.relative)
 
 func look(delta: Vector2) -> void:
+	if not delta.is_zero_approx():
+		camera_idle = 0.0
 	yaw = wrapf(yaw - delta.x * .0035, -PI, PI)
 	pitch = clampf(pitch - delta.y * .0035, -.85, .27)
 
@@ -158,12 +163,31 @@ func _physics_process(dt: float) -> void:
 		vehicle.step(dt, motion, action or Input.is_action_pressed("jump") or hud.jump_held)
 	if not driving:
 		pedestrian.step(dt, motion, yaw, running, action)
-	pivot.position = pivot.position.lerp(target + Vector3.UP * (1.58 if driving else 1.44), minf(1, dt * 13))
-	pivot.rotation.y = yaw
-	arm.rotation.x = pitch
-	arm.spring_length = 6.7 if driving else 4.0
+	update_camera(dt, motion)
 	hud.update_world(target, yaw, sedan.linear_velocity.length() * 3.6 if driving else 0.0,
 		driving, driving or nearest_car() != null)
+
+func update_camera(dt: float, motion: Vector2) -> void:
+	camera_idle += dt
+	var sprint := smoothstep(3.1, Pedestrian.SPRINT_SPEED, pedestrian.ground_speed)
+	var speed := sedan.linear_velocity.length() if driving else 0.0
+	if driving and camera_idle > 1.8 and motion.y < -.25 and speed > 3.0:
+		var direction := sedan.global_transform.basis.z
+		yaw = lerp_angle(yaw, atan2(-direction.x, -direction.z), 1.0 - exp(-dt * 2.4))
+	var target := sedan.global_position if driving else pedestrian.global_position
+	var follow := 1.0 - exp(-dt * 7.5)
+	var framing := 1.0 - exp(-dt * 4.8)
+	var distance := lerpf(5.9, 7.6, smoothstep(2.0, 24.0, speed)) if driving else lerpf(3.5, 4.45, sprint)
+	var height := 1.88 if driving else lerpf(1.51, 1.60, sprint)
+	var shoulder := 0.0 if driving else lerpf(.31, .14, sprint)
+	var field_of_view := lerpf(72, 80, smoothstep(4.0, 24.0, speed)) if driving else lerpf(65, 74, sprint)
+	pivot.position = pivot.position.lerp(target + Vector3.UP * height, follow)
+	pivot.rotation.y = lerp_angle(pivot.rotation.y, yaw, 1.0 - exp(-dt * 23))
+	arm.rotation.x = lerpf(arm.rotation.x, clampf(pitch, -.66, .18) if driving else pitch,
+		1.0 - exp(-dt * 19))
+	arm.position.x = lerpf(arm.position.x, shoulder, framing)
+	arm.spring_length = lerpf(arm.spring_length, distance, framing)
+	camera.fov = lerpf(camera.fov, field_of_view, framing)
 
 func nearest_car() -> VehicleBody3D:
 	var nearest: VehicleBody3D
@@ -208,6 +232,7 @@ func interact() -> void:
 
 func set_driving(active: bool) -> void:
 	driving = active
+	camera_idle = 0.0
 	sedan.occupied = active
 	pedestrian.set_seated(active)
 
