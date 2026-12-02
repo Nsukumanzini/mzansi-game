@@ -1,0 +1,6 @@
+.godot/
+android/
+dist/
+__pycache__/
+*.jks
+*.keystore

@@ -1,0 +1,84 @@
+name: Godot builds
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [android, web]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and matching templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GODOT_VERSION}-stable"
+          base="https://github.com/godotengine/godot-builds/releases/download/$tag/Godot_v$tag"
+          curl -fsSL --retry 3 "$base"_linux.x86_64.zip -o "$RUNNER_TEMP/godot.zip"
+          curl -fsSL --retry 3 "$base"_export_templates.tpz -o "$RUNNER_TEMP/templates.tpz"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${tag}_linux.x86_64" "$RUNNER_TEMP/godot"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          target="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$target"
+          unzip -jq "$RUNNER_TEMP/templates.tpz" "templates/${{ matrix.platform }}*" -d "$target"
+      - uses: actions/setup-java@v4
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK components
+        if: matrix.platform == 'android'
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.1.0"
+      - name: Verify assets and import scenes
+        run: |
+          python3 tools/check_assets.py
+          godot --version
+          godot --headless --editor --import 2>&1 | tee "$RUNNER_TEMP/import.log"
+          ! grep -E '(^| )(ERROR|SCRIPT ERROR):' "$RUNNER_TEMP/import.log"
+      - name: Exercise district and gameplay
+        run: |
+          XDG_DATA_HOME="$RUNNER_TEMP/mzansi-test-data" godot --headless --script res://tests/smoke.gd 2>&1 | tee "$RUNNER_TEMP/smoke.log"
+          ! grep -E '(^| )(ERROR|SCRIPT ERROR):' "$RUNNER_TEMP/smoke.log"
+      - name: Export Android APK and AAB
+        if: matrix.platform == 'android'
+        run: |
+          ./tools/android_setup.sh
+          godot --headless --export-debug 'Android APK'
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify dist/android/mzansi-underground.apk
+          unzip -Z1 dist/android/mzansi-underground.apk | grep -Fx 'lib/arm64-v8a/libgodot_android.so'
+          godot --headless --export-debug 'Android AAB'
+          jarsigner -verify dist/android/mzansi-underground.aab
+          unzip -Z1 dist/android/mzansi-underground.aab | grep -Fx 'base/lib/arm64-v8a/libgodot_android.so'
+      - name: Export Web
+        if: matrix.platform == 'web'
+        run: |
+          mkdir -p dist/web
+          touch dist/.gdignore
+          godot --headless --export-release Web
+          test -s dist/web/index.wasm
+          test -s dist/web/index.pck
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mzansi-underground-${{ matrix.platform }}
+          path: |
+            dist/${{ matrix.platform }}/
+            !dist/**/*.idsig
+          if-no-files-found: error
