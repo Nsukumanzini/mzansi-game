@@ -43,6 +43,14 @@ def mesh(name, pos, size, mat, bevel=.025, rounded=False):
     obj.name = name
     obj.scale = [d * radius for d in size]
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if not rounded and mat.node_tree.nodes.get("Image Texture"):
+        uv = obj.data.uv_layers.active.data
+        for face in obj.data.polygons:
+            dominant = max(range(3), key=lambda axis: abs(face.normal[axis]))
+            axes = [(1, 2), (0, 2), (0, 1)][dominant]
+            for index in face.loop_indices:
+                coordinate = obj.data.vertices[obj.data.loops[index].vertex_index].co
+                uv[index].uv = (coordinate[axes[0]] / 2.5, coordinate[axes[1]] / 2.5)
     if bevel and not rounded:
         mod = obj.modifiers.new("Rounded edges", "BEVEL")
         mod.width, mod.segments = bevel, 3
@@ -135,7 +143,7 @@ jacket = material("Waxed olive cotton", (.118,.151,.085), .90)
 jeans = material("Indigo denim", (.063,.091,.14), .93)
 hair = material("Hair", (.026,.019,.016), .9)
 sole = material("Sneaker sole", (.36,.34,.30), .86)
-mesh("Jacket",(0,0,1.25),(.49,.30,.57),jacket,rounded=True)
+mesh("Jacket",(0,0,1.25),(.49,.32,.62),jacket,rounded=True)
 mesh("Collar",(0,0,1.48),(.27,.245,.12),jacket,rounded=True)
 mesh("Neck",(0,0,1.54),(.133,.14,.18),skin,rounded=True)
 mesh("Head",(0,.017,1.68),(.206,.213,.268),skin,rounded=True)
@@ -145,14 +153,14 @@ for x in [-.102,.102]:
     mesh("Ear",(x,.012,1.671),(.035,.055,.073),skin,rounded=True)
 mesh("Hip",(0,0,1.015),(.335,.255,.24),jeans,rounded=True)
 export("pedestrian_body")
-mesh("Upper leg",(0,0,-.20),(.165,.173,.47),jeans,rounded=True)
+mesh("Upper leg",(0,0,-.20),(.173,.176,.51),jeans,rounded=True)
 export("thigh")
-mesh("Lower leg",(0,0,-.18),(.124,.145,.43),jeans,rounded=True)
+mesh("Lower leg",(0,0,-.18),(.129,.149,.46),jeans,rounded=True)
 mesh("Trainer",(0,.065,-.37),(.139,.272,.123),rubber,rounded=True)
 mesh("Outsole",(0,.067,-.41),(.14,.272,.046),sole,rounded=True)
 export("shin")
-mesh("Upper sleeve",(0,0,-.139),(.138,.152,.336),jacket,rounded=True)
+mesh("Upper sleeve",(0,0,-.139),(.151,.155,.386),jacket,rounded=True)
 export("upper_arm")
-mesh("Lower sleeve",(0,0,-.112),(.115,.135,.26),jacket,rounded=True)
+mesh("Lower sleeve",(0,0,-.112),(.123,.141,.306),jacket,rounded=True)
 mesh("Hand",(0,0,-.253),(.078,.098,.143),skin,rounded=True)
 export("forearm")

@@ -39,6 +39,7 @@ func surface_material(material: StandardMaterial3D, source: String, repeats: flo
 	material.roughness_texture = load(root + "roughness.jpg")
 	material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	material.uv1_scale = Vector3(repeats, repeats, 1)
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 func collider(parent: Node3D, at: Vector3, size: Vector3) -> void:
 	var body := StaticBody3D.new()
@@ -150,7 +151,7 @@ func build_tile(key: Vector2i) -> void:
 			blocker.position = at + Vector3.UP * box.size.y / 2
 			tile.add_child(blocker)
 			var tree := place(tile, TREE, Vector3(x * 37, 0, z * 18), angle, 165)
-			tree.scale *= .54
+			tree.scale *= 1.39
 			collider(tile, tree.position + Vector3.UP * 1.5, Vector3(.36, 3, .36))
 			place(tile, BENCH, Vector3(x * 13, .025, z * 13), angle, 65)
 			place(tile, LAMP, Vector3(x * 32, .025, z * 8.4), angle, 115)
@@ -162,11 +163,10 @@ func add_sign(tile: Node3D, key: Vector2i) -> void:
 	var sign := Label3D.new()
 	sign.text = names[key.x + RADIUS] + "  •  " + names[key.y + RADIUS]
 	sign.font_size = 45
-	sign.pixel_size = .009
+	sign.pixel_size = .005
 	sign.modulate = Color("#f2e5c6")
 	sign.outline_modulate = Color("#122930")
 	sign.outline_size = 13
-	sign.position = Vector3(10.3, 2.65, 8.45)
-	sign.rotation.y = PI
+	sign.position = Vector3(13, 2.36, 12.8)
 	sign.visibility_range_end = 46
 	tile.add_child(sign)

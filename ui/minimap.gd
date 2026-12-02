@@ -6,7 +6,7 @@ var heading := 0.0
 func _draw() -> void:
 	draw_style_box(get_theme_stylebox("panel", "Panel"), Rect2(Vector2.ZERO, size))
 	var bounds := Rect2(Vector2(10, 23), size - Vector2(20, 33))
-	draw_string(ThemeDB.fallback_font, Vector2(11, 17), "DISTRICT  /  N ↑", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#e9e2d0"))
+	draw_string(ThemeDB.fallback_font, Vector2(11, 17), "DISTRICT  /  N", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#e9e2d0"))
 	for i in range(5):
 		var fraction := (i + .5) / 5
 		var x := bounds.position.x + bounds.size.x * fraction

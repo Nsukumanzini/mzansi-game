@@ -37,7 +37,7 @@ func _ready() -> void:
 	var style := Theme.new()
 	style.default_font_size = 20
 	style.set_color("font_color", "Label", Color("#eee6d5"))
-	style.set_stylebox("panel", "Panel", box(Color("#dc172226"), Color("#778580")))
+	style.set_stylebox("panel", "Panel", box(Color("#172226dc"), Color("#778580")))
 	style.set_stylebox("normal", "Button", box(Color("#203337"), Color("#71847e")))
 	style.set_stylebox("hover", "Button", box(Color("#33474a"), Color("#f2b66d")))
 	style.set_stylebox("pressed", "Button", box(Color("#77522e"), Color("#f2b66d")))
@@ -85,7 +85,7 @@ func _ready() -> void:
 	prompt.offset_right = 260
 	prompt.offset_top = -55
 	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	overlay.color = Color("#eb111c20")
+	overlay.color = Color("#111c20eb")
 	root.add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center := CenterContainer.new()

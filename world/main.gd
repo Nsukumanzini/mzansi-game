@@ -105,6 +105,7 @@ func make_lighting() -> void:
 	env.tonemap_exposure = 1.0
 	env.fog_enabled = true
 	env.fog_density = .0025
+	env.fog_sky_affect = .18
 	env.fog_light_color = Color("#9faeae")
 	world_env.environment = env
 	add_child(world_env)
